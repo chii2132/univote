@@ -1,0 +1,120 @@
+{% extends "voting/base.html" %}
+{% block title %}Election settings | NEMSU E-Boto{% endblock %}
+{% block page_title %}Election Settings{% endblock %}
+{% block content %}
+<div class="eyebrow">Election Administration</div>
+<h1 class="h1">{% if creating_new %}Create Election{% elif election %}Election Settings{% else %}Create Election{% endif %}</h1>
+<p class="sub">Configure the election, prepare its schedule, and complete the post-election closeout.</p>
+
+{% if creating_new %}
+  <div class="notice info">A new election starts as a draft. The previous election remains available as read-only history.</div>
+{% endif %}
+
+{% if election %}
+  <section class="card election-readiness-card" aria-labelledby="readiness-title">
+    <div class="section-head">
+      <div>
+        <div class="dashboard-panel-kicker">Before voting</div>
+        <h2 id="readiness-title">Election readiness</h2>
+      </div>
+      <span class="badge {% if readiness_complete %}green{% else %}amber{% endif %}">{{ election.schedule_state }}</span>
+    </div>
+    <ul class="readiness-list">
+      {% for item in readiness %}
+        <li class="{% if item.complete %}is-complete{% else %}is-incomplete{% endif %}">
+          <span class="readiness-mark" aria-hidden="true">{% if item.complete %}✓{% else %}!{% endif %}</span>
+          <span><strong>{{ item.label }}</strong><small>{{ item.detail }}</small></span>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="muted schedule-help">Voting is enforced by the configured start/end dates on each request; no background scheduler is required.</p>
+  </section>
+
+  {% if can_edit %}
+    <div class="card election-settings-card">
+      <h2 class="settings-section-title">Election details</h2>
+      <form method="post" class="form-grid">{% csrf_token %}
+        {% for field in form %}
+          <div class="field {% if field.name == 'description' %}full{% endif %}">
+            {{ field.label_tag }}{{ field }}
+            {% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+          </div>
+        {% endfor %}
+        {% if form.non_field_errors %}<div class="field full form-error">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="field full"><button class="btn" type="submit">{% if creating_new or not election.pk %}Save draft{% else %}Save election details{% endif %}</button></div>
+      </form>
+    </div>
+    {% if election %}
+      <div class="card election-workflow-card">
+        <h2>Schedule voting</h2>
+        <p class="muted">Scheduling activates the election. Ballots remain unavailable until the start time and stop being accepted after the end time.</p>
+        <form method="post" action="{% url 'election_transition' 'schedule' %}" data-confirm="Schedule this election? Voters can cast ballots only during the configured dates.">
+          {% csrf_token %}
+          <button class="btn" type="submit" {% if not readiness_complete %}disabled{% endif %}>Schedule election</button>
+        </form>
+        {% if not readiness_complete %}<p class="muted readiness-hint">Complete every checklist item to schedule the election.</p>{% endif %}
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="card election-settings-card election-locked-card">
+      <div class="section-head"><h2>{{ election.title }}</h2><span class="badge {% if election.status == 'published' %}green{% else %}gray{% endif %}">{{ election.get_status_display }}</span></div>
+      <p class="muted">{{ election.description|default:"No description provided." }}</p>
+      <div class="dashboard-election-period">
+        <span class="dashboard-period-label">Voting period</span>
+        <span class="dashboard-period-dates">{{ election.starts_at }} – {{ election.ends_at }}</span>
+      </div>
+      <p class="muted">Election details are read-only after activation.</p>
+    </div>
+    {% if election.status == "open" %}
+      <div class="card election-workflow-card">
+        <h2>Close voting</h2>
+        <p class="muted">{% if election.schedule_state == "Voting window ended" %}The scheduled voting window has ended. Close voting to begin post-election review.{% else %}Closing voting ends ballot submission immediately, including before the scheduled end time.{% endif %}</p>
+        <form method="post" action="{% url 'election_transition' 'close' %}" data-confirm="Close voting now? Students will no longer be able to submit ballots.">
+          {% csrf_token %}<button class="btn danger" type="submit">Close voting</button>
+        </form>
+      </div>
+    {% elif election.status == "closed" %}
+      <div class="card election-workflow-card">
+        <h2>Publish results</h2>
+        <p class="muted">Review the results, then publish them to make the final tallies available to students.</p>
+        <form method="post" action="{% url 'election_transition' 'publish' %}" data-confirm="Publish the final results? Students will be able to view the tallies.">
+          {% csrf_token %}<button class="btn" type="submit">Publish results</button>
+        </form>
+      </div>
+    {% elif election.status == "published" %}
+      <div class="card election-workflow-card">
+        <h2>Election complete</h2>
+        <p class="muted">Final results have been published. This election remains in read-only history.</p>
+        <a class="btn secondary" href="{% url 'election_results' election.pk %}">View final results</a>
+      </div>
+    {% endif %}
+  {% endif %}
+{% elif form %}
+  <div class="card election-settings-card">
+    <h2 class="settings-section-title">Election details</h2>
+    <form method="post" class="form-grid">{% csrf_token %}
+      {% for field in form %}
+        <div class="field {% if field.name == 'description' %}full{% endif %}">
+          {{ field.label_tag }}{{ field }}
+          {% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      {% if form.non_field_errors %}<div class="field full form-error">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="field full"><button class="btn" type="submit">Save draft</button></div>
+    </form>
+  </div>
+{% endif %}
+
+{% if active_election and not creating_new and active_election.status == "closed" or active_election and not creating_new and active_election.status == "published" %}
+  <div class="card election-next-card">
+    <h2>Start another election</h2>
+    <p class="muted">The completed election will remain unchanged in the archive.</p>
+    <a class="btn secondary" href="{% url 'election_settings' %}?new=1">Create new election</a>
+  </div>
+{% endif %}
+
+<div class="election-footer-links">
+  <a href="{% url 'election_archive' %}">View election archive</a>
+  <a href="{% url 'turnout_report' %}">View aggregate turnout report</a>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "voting/base.html" %}
+{% block title %}Dashboard | NEMSU E-Boto{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="eyebrow">{% if user.can_manage_election %}Administrative Center{% else %}Student Workspace{% endif %}</div>
+<h1 class="h1">{% if user.can_manage_election %}Election Overview{% else %}Welcome, {{ user.first_name|default:user.username }}{% endif %}</h1>
+<p class="sub">Monitor voter verification, candidates, and election participation.</p>
+<div class="grid stats">
+  <div class="card"><div class="stat-top"><span>Registered Voters</span></div><div class="stat-num">{{ student_count }}</div><div class="stat-note">Student accounts</div></div>
+  <div class="card"><div class="stat-top"><span>Approved Voters</span></div><div class="stat-num">{{ approved_count }}</div><div class="stat-note">Eligible ballots</div></div>
+  <div class="card"><div class="stat-top"><span>Candidates</span></div><div class="stat-num">{{ candidate_count }}</div><div class="stat-note">For current election</div></div>
+  <div class="card"><div class="stat-top"><span>Ballots Cast</span></div><div class="stat-num">{{ ballot_count }}</div><div class="stat-note">{{ turnout }}% voter turnout</div></div>
+</div>
+{% if user.can_administer_election and election and election.status == "draft" %}
+  <section class="card dashboard-readiness" aria-labelledby="dashboard-readiness-title">
+    <div class="dashboard-readiness-copy">
+      <div class="dashboard-panel-kicker">Next step</div>
+      <h2 id="dashboard-readiness-title">Election readiness</h2>
+      <p class="muted">Complete these checks before scheduling voting.</p>
+    </div>
+    <ul class="dashboard-readiness-list">
+      {% for item in readiness %}
+        <li class="{% if item.complete %}is-complete{% else %}is-incomplete{% endif %}">
+          <span aria-hidden="true">{% if item.complete %}✓{% else %}!{% endif %}</span>{{ item.label }}
+        </li>
+      {% endfor %}
+    </ul>
+    <a class="btn secondary" href="{% url 'election_settings' %}">Review election</a>
+  </section>
+{% endif %}
+<div class="grid dashboard-panels">
+  <section class="card dashboard-election-card" aria-labelledby="election-panel-title">
+    <div class="dashboard-panel-kicker">Student Council Election</div>
+    {% if election %}
+      <div class="dashboard-election-heading">
+        <div>
+          <h2 id="election-panel-title">{{ election.title }}</h2>
+          <p class="dashboard-election-description">{{ election.description|default:"Review the election details and voting period." }}</p>
+        </div>
+        <span class="badge {% if election.schedule_state == 'Open now' or election.schedule_state == 'Published' %}green{% elif election.schedule_state == 'Scheduled' %}amber{% else %}gray{% endif %}">{{ election.schedule_state }}</span>
+      </div>
+      <div class="dashboard-election-period">
+        <span class="dashboard-period-label">Voting period</span>
+        <span class="dashboard-period-dates">{{ election.starts_at }} <span aria-hidden="true">–</span> {{ election.ends_at }}</span>
+      </div>
+      <div class="dashboard-election-action">
+        {% if user.can_manage_election %}<a class="btn secondary" href="{% url 'election_settings' %}">Configure election</a>
+        {% elif user.voter_status == "approved" and election.voting_is_open %}<a class="btn" href="{% url 'ballot' %}">Open ballot</a>
+        {% elif user.voter_status == "approved" %}<p class="muted">Voting is not currently open.</p>{% endif %}
+      </div>
+    {% else %}
+      <h2 id="election-panel-title" class="dashboard-empty-title">No election configured</h2>
+      <p class="dashboard-election-description">An election officer must create an election before candidates can be registered or ballots cast.</p>
+      {% if user.can_manage_election %}<a class="btn" href="{% url 'election_settings' %}">Create an election</a>{% endif %}
+    {% endif %}
+  </section>
+  <section class="card dashboard-activity-card" aria-labelledby="activity-panel-title">
+    <div class="dashboard-activity-heading">
+      <div>
+        <div class="dashboard-panel-kicker">Latest updates</div>
+        <h2 id="activity-panel-title">System activity</h2>
+      </div>
+      <span class="badge gray">{{ recent_audits|length }} events</span>
+    </div>
+    <div class="dashboard-activity-list">{% for item in recent_audits %}
+      <article class="dashboard-activity-item">
+        <span class="dashboard-activity-dot" aria-hidden="true"></span>
+        <div class="dashboard-activity-copy">
+          <strong>{{ item.event }}</strong>
+          <span class="dashboard-activity-meta">{% if item.actor %}{{ item.actor.username }}{% else %}System{% endif %}</span>
+          <time class="dashboard-activity-time" datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"M j, Y · g:i A" }}</time>
+        </div>
+      </article>
+    {% empty %}<p class="dashboard-activity-empty">No activity recorded.</p>{% endfor %}</div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "voting/base.html" %}
+{% block title %}Edit candidate | NEMSU E-Boto{% endblock %}
+{% block page_title %}Edit Candidate{% endblock %}
+{% block content %}
+<div class="eyebrow">Candidate Roster</div><h1 class="h1">Edit {{ candidate.name }}</h1>
+<div class="card candidate-edit-card">
+  <div class="candidate-form-heading"><h2>Candidate information</h2><p class="muted">Update academic details and election information.</p></div>
+  <form method="post" class="form-grid">{% csrf_token %}
+    {% for field in form %}
+      {% if field.name == "name" %}<h3 class="form-section-heading">Candidate details</h3>{% endif %}
+      {% if field.name == "program" %}<h3 class="form-section-heading">Academic information</h3>{% endif %}
+      {% if field.name == "position" %}<h3 class="form-section-heading">Election details</h3>{% endif %}
+      <div class="field {% if field.name == 'platform' or field.name == 'program_other' or field.name == 'position_other' %}full{% endif %} {% if field.name == 'program_other' %}other-program-field{% elif field.name == 'position_other' %}other-position-field{% endif %}" {% if field.name == "program_other" and form.program.value != "other" or field.name == "position_other" and form.position.value != "other" %}hidden{% endif %}>{{ field.label_tag }}{{ field }}{% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}</div>
+    {% endfor %}
+    <datalist id="candidate-party-choices">{% for party in form.party_suggestions %}<option value="{{ party }}"></option>{% endfor %}</datalist>
+    <div class="field full"><button class="btn" type="submit">Save candidate</button> <a class="btn ghost" href="{% url 'candidates' %}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

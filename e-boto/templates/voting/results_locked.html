@@ -1,0 +1,7 @@
+{% extends "voting/base.html" %}
+{% block title %}Election results | NEMSU E-Boto{% endblock %}
+{% block page_title %}Election Results{% endblock %}
+{% block content %}
+<div class="eyebrow">Election Results</div><h1 class="h1">{{ election.title }}</h1>
+<div class="notice">Live results are hidden until voting is closed to protect election integrity.</div>
+{% endblock %}

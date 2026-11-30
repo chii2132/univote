@@ -1,0 +1,43 @@
+{% extends "voting/base.html" %}
+{% block title %}Candidates | NEMSU E-Boto{% endblock %}
+{% block page_title %}Candidates{% endblock %}
+{% block content %}
+<div class="eyebrow">Candidate Roster</div><h1 class="h1">Official Candidates</h1>
+<p class="sub">{% if election %}{{ election.title }}{% else %}Create an election to start registering candidates.{% endif %}</p>
+{% if user.can_manage_election and election %}
+  {% if candidate_details_locked %}<div class="notice warn">Candidate details are locked after voting is closed or a ballot is recorded.</div>
+  {% else %}
+  <div class="card add-candidate">
+    <div class="candidate-form-heading"><h2>Add a candidate</h2><p class="muted">Enter the candidate's academic details and election information.</p></div>
+    <form method="post" class="form-grid">{% csrf_token %}
+      {% for field in form %}
+        {% if field.name == "name" %}<h3 class="form-section-heading">Candidate details</h3>{% endif %}
+        {% if field.name == "program" %}<h3 class="form-section-heading">Academic information</h3>{% endif %}
+        {% if field.name == "position" %}<h3 class="form-section-heading">Election details</h3>{% endif %}
+        <div class="field {% if field.name == 'platform' or field.name == 'program_other' or field.name == 'position_other' %}full{% endif %} {% if field.name == 'program_other' %}other-program-field{% elif field.name == 'position_other' %}other-position-field{% endif %}" {% if field.name == "program_other" and form.program.value != "other" or field.name == "position_other" and form.position.value != "other" %}hidden{% endif %}>{{ field.label_tag }}{{ field }}{% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}</div>
+      {% endfor %}
+      <datalist id="candidate-party-choices">{% for party in form.party_suggestions %}<option value="{{ party }}"></option>{% endfor %}</datalist>
+      <div class="field full"><button class="btn" type="submit">Add candidate</button></div>
+    </form>
+  </div>
+  {% endif %}
+{% endif %}
+<div class="grid candidate-grid">
+  {% for candidate in candidates %}
+  <article class="candidate">
+    <div class="candidate-head"><div><h3>{{ candidate.name }}</h3><div class="muted">{{ candidate.position }}</div></div></div>
+    {% if candidate.year_level or candidate.program %}
+    <div class="candidate-academics">
+      {% if candidate.program %}<span>{% if candidate.program == "other" %}{{ candidate.program_other|default:candidate.get_program_display }}{% else %}{{ candidate.get_program_display }}{% endif %}</span>{% endif %}
+      {% if candidate.year_level %}<span>{{ candidate.year_level }}</span>{% endif %}
+    </div>
+    {% endif %}
+    <div class="candidate-party"><span class="badge blue">{{ candidate.party }}</span></div>
+    <p>{{ candidate.platform }}</p>
+    {% if user.can_manage_election and not candidate_details_locked %}
+    <div class="candidate-actions"><a class="btn small ghost" href="{% url 'edit_candidate' candidate.pk %}">Edit</a><form method="post" action="{% url 'delete_candidate' candidate.pk %}" data-confirm="Remove this candidate?">{% csrf_token %}<button class="btn small danger" type="submit">Delete</button></form></div>
+    {% endif %}
+  </article>
+  {% empty %}<div class="card"><p class="muted">No candidates have been added to this election yet.</p></div>{% endfor %}
+</div>
+{% endblock %}

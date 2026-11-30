@@ -1,0 +1,63 @@
+{% extends "voting/base.html" %}
+{% block title %}Cast ballot | NEMSU E-Boto{% endblock %}
+{% block page_title %}Cast Ballot{% endblock %}
+{% block content %}
+<header class="ballot-page-header">
+  <div class="eyebrow">Official Digital Ballot</div>
+  <h1 class="h1">{{ election.title }}</h1>
+  <p class="sub">Review each position and record your selections. Your choices are private and your submitted ballot cannot be changed.</p>
+</header>
+{% if existing %}
+  <p class="sub">Your ballot has been recorded.</p>
+  <div class="card receipt-card"><div class="section-head"><h2>Ballot receipt</h2><span class="badge green">Recorded</span></div><p class="muted">Receipt reference</p><code class="receipt">{{ existing.receipt }}</code><p class="muted">Submitted {{ existing.cast_at }}</p></div>
+{% elif not election.voting_is_open %}
+  <div class="notice warn">Voting is not currently open. Ballots can only be submitted during the configured voting period.</div>
+{% elif not positions %}
+  <div class="notice warn">No positions or candidates have been configured yet.</div>
+{% else %}
+  <div class="ballot-guidance">
+    <div><strong>How to vote</strong><p>Choose one candidate or select Abstain for every position.</p></div>
+    <span class="badge blue">{{ positions|length }} positions</span>
+  </div>
+  <form method="post" class="ballot-form" data-confirm-submit="Submit your ballot? You cannot change it afterward.">{% csrf_token %}
+    <div class="ballot-progress-panel" aria-live="polite">
+      <div class="ballot-progress-copy"><strong>Ballot progress</strong><span class="ballot-progress-count">0 of {{ positions|length }} positions selected</span></div>
+      <progress class="ballot-progress" value="0" max="{{ positions|length }}" aria-label="Ballot completion"></progress>
+    </div>
+    {% for position, candidates in positions %}
+    <fieldset class="card ballot-position" data-ballot-position>
+      <legend><span class="position-number">{{ forloop.counter|stringformat:"02d" }}</span><span class="position-title">{{ position }}</span></legend>
+      <div class="position-description">{{ candidates|length }} candidate{{ candidates|length|pluralize }} listed</div>
+      <div class="grid ballot-choice-grid">
+        {% for candidate in candidates %}
+        <label class="candidate ballot-option">
+          <input type="radio" name="choice_{{ forloop.parentloop.counter0 }}" value="{{ candidate.pk }}" required>
+          <span class="ballot-option-content">
+            <span class="choice-type">Candidate</span>
+            <strong class="ballot-candidate-name">{{ candidate.name }}</strong>
+            {% if candidate.program or candidate.year_level %}<span class="ballot-candidate-academics">{% if candidate.program %}{% if candidate.program == "other" %}{{ candidate.program_other|default:candidate.get_program_display }}{% else %}{{ candidate.get_program_display }}{% endif %}{% endif %}{% if candidate.program and candidate.year_level %} · {% endif %}{% if candidate.year_level %}{{ candidate.year_level }}{% endif %}</span>{% endif %}
+            <span class="badge blue ballot-party">{{ candidate.party }}</span>
+            <span class="candidate-platform">{{ candidate.platform }}</span>
+            <span class="ballot-select-hint">Select this candidate</span>
+          </span>
+        </label>
+        {% endfor %}
+        <label class="candidate ballot-option abstain-option">
+          <input type="radio" name="choice_{{ forloop.counter0 }}" value="abstain" required>
+          <span class="ballot-option-content">
+            <span class="choice-type">Your choice</span>
+            <strong class="ballot-candidate-name">Abstain</strong>
+            <span class="candidate-platform">Decline to select a candidate for this position.</span>
+            <span class="ballot-select-hint">Select abstain</span>
+          </span>
+        </label>
+      </div>
+    </fieldset>
+    {% endfor %}
+    <div class="ballot-submit">
+      <p class="ballot-submit-note">You’ll be asked to confirm before your ballot is recorded.</p>
+      <button class="btn" type="submit">Submit ballot</button>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "voting/base.html" %}
+{% block title %}{% if user.can_administer_election %}Administration Settings{% elif user.can_manage_election %}Officer Account Settings{% else %}My Profile{% endif %} | NEMSU E-Boto{% endblock %}
+{% block page_title %}{% if user.can_administer_election %}Administration Settings{% elif user.can_manage_election %}Officer Account Settings{% else %}My Profile{% endif %}{% endblock %}
+{% block content %}
+<div class="eyebrow">{% if user.can_administer_election %}Account Administration{% elif user.can_manage_election %}Officer Account{% else %}Account Details{% endif %}</div><h1 class="h1">{% if user.can_administer_election %}Administration Settings{% elif user.can_manage_election %}Officer Account Settings{% else %}My Profile{% endif %}</h1><p class="sub">{% if user.can_administer_election %}Update the account details used to administer elections.{% elif user.can_manage_election %}Update the email address linked to your election officer account.{% else %}Update your email and academic program details.{% endif %}</p>
+<div class="card profile-card"><div class="profile-heading"><div><h2>{{ user.get_full_name|default:user.username }}</h2><div class="muted">{% if user.role == "student" %}Student ID: {{ user.student_id }}{% else %}{{ user.get_role_display }} account{% endif %}</div></div>{% if user.role == "student" %}<span class="badge {% if user.voter_status == 'approved' %}green{% else %}amber{% endif %}">{{ user.get_voter_status_display }}</span>{% endif %}</div>
+  {% if user.can_manage_election %}
+    <div class="account-summary" aria-label="Election staff account details">
+      <div><span class="summary-label">Account type</span><strong>{{ user.get_role_display }}</strong></div>
+      <div><span class="summary-label">Election access</span><strong>{% if user.can_administer_election %}Administration enabled{% else %}Voter and candidate management{% endif %}</strong></div>
+      <div><span class="summary-label">Sign-in ID</span><strong>{{ user.username }}</strong></div>
+    </div>
+  {% endif %}
+  <form method="post" class="grid profile-form{% if user.can_manage_election %} admin-profile-form{% endif %}">{% csrf_token %}
+    {% for field in form %}<div class="field {% if field.name == 'program_other' %}other-program-field{% endif %}" {% if field.name == "program_other" and user.program != "other" %}hidden{% endif %}>{% if field.name == "program" %}<label for="{{ field.id_for_label }}">Academic program</label>{% else %}{{ field.label_tag }}{% endif %}{{ field }}{% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}</div>{% endfor %}
+    {% if user.role == "student" %}
+      <div class="field"><label>Full name</label><input value="{{ user.get_full_name }}" disabled></div>
+      <div class="field"><label>Student ID</label><input value="{{ user.student_id|default:'—' }}" disabled></div>
+    {% endif %}
+    <div class="field"><button class="btn" type="submit">{% if user.can_manage_election %}Save account settings{% else %}Save profile changes{% endif %}</button></div>
+  </form>
+</div>
+{% if password_form %}
+  <section class="card security-card" aria-labelledby="password-settings-title">
+    <div class="section-head security-heading">
+      <div><h2 id="password-settings-title">Password &amp; security</h2><p class="muted">Change your election staff account password.</p></div>
+    </div>
+    <form method="post" class="form-grid password-settings-form">
+      {% csrf_token %}
+      {% for field in password_form %}
+        <div class="field {% if field.name == 'new_password1' %}full{% endif %}">
+          {{ field.label_tag }}{{ field }}
+          {% if field.help_text %}<div class="password-help">{{ field.help_text|safe }}</div>{% endif %}
+          {% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      {% if password_form.non_field_errors %}<div class="field full form-error">{{ password_form.non_field_errors }}</div>{% endif %}
+      <div class="field full"><button class="btn" type="submit" name="change_password" value="1">Update password</button></div>
+    </form>
+  </section>
+{% endif %}
+{% endblock %}

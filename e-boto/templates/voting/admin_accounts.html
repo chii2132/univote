@@ -1,0 +1,38 @@
+{% extends "voting/base.html" %}
+{% block title %}Role management | NEMSU E-Boto{% endblock %}
+{% block page_title %}Role Management{% endblock %}
+{% block content %}
+<div class="eyebrow">System Administration</div>
+<h1 class="h1">Role Management</h1>
+<p class="sub">Assign election duties. Officers can manage voter registrations and candidates; administrators can manage election settings, publication, reports, and audit records.</p>
+<div class="notice warn">Role changes are recorded in the audit log. You cannot change your own role or a superuser account.</div>
+<div class="card role-filter-card">
+  <form method="get" class="role-search-form">
+    <div class="field"><label for="role-search">Search accounts</label><input id="role-search" name="q" value="{{ query }}" placeholder="Name, student ID, email, or username"></div>
+    <button class="btn" type="submit">Search</button>
+    <a class="btn ghost" href="{% url 'admin_accounts' %}">Clear</a>
+  </form>
+</div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Account</th><th>Current role</th><th>Assign role</th></tr></thead>
+  <tbody>{% for account in users %}
+    <tr>
+      <td><strong>{{ account.get_full_name|default:account.username }}</strong><div class="muted">{{ account.username }} · {{ account.email }}</div></td>
+      <td><span class="badge {% if account.role == 'admin' %}purple{% elif account.role == 'officer' %}blue{% else %}gray{% endif %}">{{ account.get_role_display }}</span></td>
+      <td>
+        {% if account.pk == request.user.pk %}
+          <span class="muted">Current account</span>
+        {% else %}
+          <form method="post" class="role-assignment-form" data-confirm="Save this account role change?">{% csrf_token %}
+            <input type="hidden" name="user_id" value="{{ account.pk }}">
+            <select name="role" aria-label="Role for {{ account.username }}">
+              {% for value, label in form.fields.role.choices %}<option value="{{ value }}" {% if account.role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <button class="btn small secondary" type="submit">Save role</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="3" class="muted">No accounts matched your search.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

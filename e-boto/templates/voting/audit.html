@@ -1,0 +1,21 @@
+{% extends "voting/base.html" %}
+{% block title %}Audit logs | NEMSU E-Boto{% endblock %}
+{% block page_title %}Audit Logs{% endblock %}
+{% block content %}
+<div class="eyebrow">Security & System</div><h1 class="h1">System Audit Logs</h1>
+<p class="sub">Recorded voter and election administration events.</p>
+<div class="card audit-filter-card">
+  <form method="get" class="audit-filter-form">
+    {% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}</div>{% endfor %}
+    <button class="btn" type="submit">Filter logs</button>
+    <a class="btn ghost" href="{% url 'audit_logs' %}">Clear</a>
+    <button class="btn secondary" type="submit" name="format" value="csv">Export CSV</button>
+  </form>
+  {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
+</div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Timestamp</th><th>Event</th><th>Actor</th><th>Level</th></tr></thead>
+  <tbody>{% for item in logs %}<tr><td>{{ item.created_at }}</td><td><strong>{{ item.event }}</strong></td><td>{% if item.actor %}{{ item.actor.username }}{% else %}System{% endif %}</td><td><span class="badge {% if item.level == 'warn' %}amber{% elif item.level == 'error' %}red{% else %}gray{% endif %}">{{ item.level }}</span></td></tr>{% empty %}<tr><td colspan="4" class="muted">No audit entries recorded.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<p class="muted">Showing up to 500 matching events. CSV export includes all matching records.</p>
+{% endblock %}

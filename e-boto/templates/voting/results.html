@@ -1,0 +1,19 @@
+{% extends "voting/base.html" %}
+{% block title %}Election results | NEMSU E-Boto{% endblock %}
+{% block page_title %}Results & Tallies{% endblock %}
+{% block content %}
+<div class="eyebrow">Election Results</div><h1 class="h1">{{ election.title }}</h1>
+<p class="sub">Recorded vote totals by position. Abstentions are counted separately.</p>
+{% for result in position_results %}
+  <div class="card result-card">
+    <div class="section-head"><h2>{{ result.position }} tally</h2><span class="badge gray">{{ result.total }} votes</span></div>
+    {% for item in result.candidates %}
+      <div class="result-row">
+        <div class="result-label"><span><strong>{{ item.candidate.name }}</strong> <span class="muted">({{ item.candidate.party }})</span></span><span><strong>{{ item.votes }}</strong> ({{ item.percent }}%)</span></div>
+        <div class="progress"><span style="width:{{ item.percent }}%"></span></div>
+      </div>
+    {% endfor %}
+    <div class="result-row"><div class="result-label muted"><span>Abstentions</span><span>{{ result.abstentions }}</span></div></div>
+  </div>
+{% empty %}<div class="card"><p class="muted">No results are available because no candidates have been added.</p></div>{% endfor %}
+{% endblock %}

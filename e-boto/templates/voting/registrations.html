@@ -1,0 +1,51 @@
+{% extends "voting/base.html" %}
+{% block title %}Voter queue | NEMSU E-Boto{% endblock %}
+{% block page_title %}Voter Queue{% endblock %}
+{% block content %}
+<div class="eyebrow">Voter Management</div><h1 class="h1">Student Registrations</h1>
+<p class="sub">Review student details and approve eligible voters.</p>
+<div class="card voter-filter-card">
+  <form method="get" class="voter-filter-form">
+    {% for field in filter_form %}<div class="field">{{ field.label_tag }}{{ field }}</div>{% endfor %}
+    <button class="btn" type="submit">Filter registrations</button>
+    <a class="btn ghost" href="{% url 'registrations' %}">Clear</a>
+  </form>
+</div>
+<form method="post" id="bulk-status-form" class="card voter-bulk-form">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="bulk_update">
+  <div class="voter-bulk-copy">
+    <strong>Bulk update voter status</strong>
+    <span>Select voters in the table, then choose a status to apply.</span>
+  </div>
+  <span class="voter-bulk-count" data-bulk-selected-count aria-live="polite">0 selected</span>
+  <div class="voter-bulk-controls">
+    <label class="sr-only" for="bulk-voter-status">New voter status</label>
+    <select id="bulk-voter-status" name="status" required>
+      <option value="">Choose status</option>
+      {% for value, label in filter_form.fields.status.choices %}{% if value %}<option value="{{ value }}">{{ label }}</option>{% endif %}{% endfor %}
+    </select>
+    <button class="btn secondary" type="submit">Update selected</button>
+  </div>
+</form>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Student</th><th>Student ID</th><th>Academic program & year</th><th>Proof</th><th>Status</th><th>Actions</th></tr></thead>
+  <tbody>{% for voter in voters %}
+  <tr>
+    <td><input type="checkbox" name="voter_ids" value="{{ voter.pk }}" form="bulk-status-form" aria-label="Select {{ voter.get_full_name|default:voter.username }}"><strong>{{ voter.get_full_name|default:voter.username }}</strong><div class="muted">{{ voter.email }}</div></td>
+    <td>{{ voter.student_id|default:"—" }}</td>
+    <td>{{ voter.get_program_display|default:"—" }}{% if voter.program == "other" and voter.program_other %}: {{ voter.program_other }}{% endif %}<div class="muted">{{ voter.year_level }}</div></td>
+    <td>{% if voter.enrollment_proof %}<a href="{{ voter.enrollment_proof.url }}">View uploaded proof</a>{% else %}<span class="muted">Not provided</span>{% endif %}</td>
+    <td><span class="badge {% if voter.voter_status == 'approved' %}green{% elif voter.voter_status == 'pending' %}amber{% else %}red{% endif %}">{{ voter.get_voter_status_display }}</span></td>
+    <td class="action-cell">
+      {% if voter.voter_status == "pending" %}
+        <form method="post" action="{% url 'update_voter_status' voter.pk 'approved' %}">{% csrf_token %}<button class="btn small" type="submit">Approve</button></form>
+        <form method="post" action="{% url 'update_voter_status' voter.pk 'rejected' %}">{% csrf_token %}<button class="btn small danger" type="submit">Reject</button></form>
+      {% else %}
+        <form method="post" action="{% url 'update_voter_status' voter.pk 'pending' %}">{% csrf_token %}<button class="btn small ghost" type="submit">Reset to pending</button></form>
+      {% endif %}
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="6" class="muted">No student registrations yet.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

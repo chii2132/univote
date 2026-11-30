@@ -1,0 +1,54 @@
+{% extends "voting/base.html" %}
+{% block title %}Turnout report | NEMSU E-Boto{% endblock %}
+{% block page_title %}Turnout Report{% endblock %}
+{% block content %}
+<div class="eyebrow">Aggregate Participation</div>
+<h1 class="h1">Voter Turnout</h1>
+<p class="sub">Participation totals only. Ballot selections and voter-to-ballot details are never included in this report.</p>
+<div class="card report-filter-card">
+  <form method="get" class="report-filter-form">
+    <div class="field">
+      <label for="report-election">Election</label>
+      <select id="report-election" name="election">
+        {% for option in elections %}
+          <option value="{{ option.pk }}" {% if election and option.pk == election.pk %}selected{% endif %}>{{ option.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn" type="submit">View report</button>
+  </form>
+</div>
+{% if election %}
+  <div class="turnout-summary-grid">
+    <section class="card turnout-summary-card"><span>Selected election</span><strong>{{ election.title }}</strong></section>
+    {% if total_eligible is not None %}
+      <section class="card turnout-summary-card"><span>Eligible voters</span><strong>{{ total_eligible }}</strong></section>
+      <section class="card turnout-summary-card"><span>Ballots cast</span><strong>{{ total_ballots }}</strong></section>
+      <section class="card turnout-summary-card"><span>Overall turnout</span><strong>{{ overall_turnout }}%</strong></section>
+    {% endif %}
+  </div>
+  {% if privacy_suppressed %}
+    <div class="notice info">Groups with fewer than five eligible voters are suppressed. If the total eligible population is below five, all participation totals are hidden.</div>
+  {% endif %}
+  {% if total_eligible is not None %}
+    <div class="grid turnout-breakdown-grid">
+      <section class="card">
+        <div class="section-head"><h2>By academic program</h2></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Program</th><th>Eligible</th><th>Ballots</th><th>Turnout</th></tr></thead>
+          <tbody>{% for row in programs %}<tr><td>{{ row.label }}</td><td>{{ row.eligible }}</td><td>{{ row.ballots }}</td><td>{{ row.turnout }}%</td></tr>{% empty %}<tr><td colspan="4" class="muted">No groups meet the privacy threshold.</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </section>
+      <section class="card">
+        <div class="section-head"><h2>By year level</h2></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Year level</th><th>Eligible</th><th>Ballots</th><th>Turnout</th></tr></thead>
+          <tbody>{% for row in years %}<tr><td>{{ row.label }}</td><td>{{ row.eligible }}</td><td>{{ row.ballots }}</td><td>{{ row.turnout }}%</td></tr>{% empty %}<tr><td colspan="4" class="muted">No groups meet the privacy threshold.</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </section>
+    </div>
+  {% endif %}
+{% else %}
+  <div class="card"><p class="muted">No election is available for reporting.</p></div>
+{% endif %}
+{% endblock %}
